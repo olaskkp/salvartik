@@ -40,7 +40,7 @@
       <h1>Baixe vídeos do TikTok</h1>
       <p>Cole o link do vídeo abaixo e clique em Baixar.</p>
       <form id="form" novalidate>
-        <input id="link" type="url" placeholder="Cole o link do TikTok aqui" aria-label="Link do TikTok">
+        <input id="link" type="text" placeholder="Cole o link do TikTok aqui" aria-label="Link do TikTok">
         <button type="button" id="colar">Colar</button>
         <button type="submit" id="baixar">Baixar</button>
       </form>
@@ -48,7 +48,7 @@
       <div id="resultado" hidden>
         <img id="capa" alt="Capa do vídeo">
         <p id="titulo"></p>
-        <a class="download" id="salvar" style="display:inline-block;text-decoration:none">Salvar MP4</a>
+        <a class="download" id="salvar" download="video-tiktok.mp4" style="display:inline-block;text-decoration:none">Salvar MP4</a>
       </div>
     </section>
 
@@ -74,40 +74,60 @@
 
   <footer>SalvarTik não é afiliado ao TikTok.</footer>
 
- <script>
-  const $ = (id) => document.getElementById(id);
+  <script>
+    const $ = (id) => document.getElementById(id);
 
-  $("colar").addEventListener("click", async () => {
-    try {
-      $("link").value = await navigator.clipboard.readText();
-    } catch {
-      $("status").textContent = "Não consegui colar. Cole manualmente no campo.";
+    function extrairLink(texto) {
+      const achado = texto.match(
+        /(?<![\w.-])(?:https?:\/\/)?(?:[\w-]+\.)*tiktok\.com\/[^\s"'<>]+/i
+      );
+      let link = achado ? achado[0].replace(/[.,;:!?)\]]+$/, "") : texto.trim();
+      if (link && !/^https?:\/\//i.test(link)) {
+        link = "https://" + link;
+      }
+      return link;
     }
-  });
 
-  $("form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const query = new URLSearchParams({ url: $("link").value.trim() });
-    $("resultado").hidden = true;
-    $("baixar").disabled = true;
-    $("status").textContent = "Estamos baixando seu vídeo, aguarde :)";
+    $("link").addEventListener("paste", (e) => {
+      e.preventDefault();
+      $("link").value = extrairLink(e.clipboardData.getData("text"));
+    });
 
-    try {
-      const res = await fetch(`/api/info?${query}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.erro);
+    $("colar").addEventListener("click", async () => {
+      try {
+        const texto = await navigator.clipboard.readText();
+        $("link").value = extrairLink(texto);
+      } catch {
+        $("status").textContent = "Não consegui colar. Cole manualmente no campo.";
+      }
+    });
 
-      $("capa").src = data.cover;
-      $("titulo").textContent = data.title || "Vídeo do TikTok";
-      $("salvar").href = `/api/download?${query}`;
-      $("resultado").hidden = false;
-      $("status").textContent = "Seu vídeo está pronto!";
-    } catch (erro) {
-      $("status").textContent = `Não deu certo: ${erro.message}`;
-    } finally {
-      $("baixar").disabled = false;
-    }
-  });
-</script>
+    $("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const linkLimpo = extrairLink($("link").value);
+      $("link").value = linkLimpo;
+      const query = new URLSearchParams({ url: linkLimpo });
+
+      $("resultado").hidden = true;
+      $("baixar").disabled = true;
+      $("status").textContent = "Estamos baixando seu vídeo, aguarde :)";
+
+      try {
+        const res = await fetch(`/api/info?${query}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erro);
+
+        $("capa").src = data.cover;
+        $("titulo").textContent = data.title || "Vídeo do TikTok";
+        $("salvar").href = `/api/download?${query}`;
+        $("resultado").hidden = false;
+        $("status").textContent = "Seu vídeo está pronto!";
+      } catch (erro) {
+        $("status").textContent = `Não deu certo: ${erro.message}`;
+      } finally {
+        $("baixar").disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
