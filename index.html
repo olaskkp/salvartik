@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SalvarTik - Baixar vídeos do TikTok</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #f5f7fb; color: #172033; }
+    header { padding: 18px 24px; background: #fff; font-size: 1.5rem; }
+    header span { color: #e8336d; }
+    .hero { background: linear-gradient(135deg, #3b2fd9, #7a3ff2); color: #fff; text-align: center; padding: 70px 20px; }
+    .hero h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); margin-bottom: 10px; }
+    form { display: flex; gap: 8px; max-width: 700px; margin: 30px auto 0; padding: 8px; background: #fff; border-radius: 12px; }
+    input { flex: 1; min-width: 0; border: 0; padding: 12px; font-size: 1rem; }
+    button, .download { border: 0; border-radius: 8px; padding: 12px 22px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #colar { background: #e9ebf5; color: #172033; }
+    #baixar, .download { background: #e8336d; color: #fff; }
+    #status { margin-top: 24px; min-height: 28px; font-size: 1.15rem; }
+    #resultado { max-width: 360px; margin: 16px auto 0; background: #fff; color: #172033; border-radius: 12px; padding: 16px; }
+    #resultado img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px; }
+    #resultado p { margin: 12px 0; overflow-wrap: anywhere; }
+    .passos, .faq { max-width: 700px; margin: 50px auto; padding: 0 20px; }
+    .passos ol { margin: 16px 0 0 20px; line-height: 2; }
+    .faq h2 { margin-bottom: 16px; }
+    .faq details { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 10px; }
+    .faq summary { font-weight: 700; cursor: pointer; }
+    .faq details p { margin-top: 10px; line-height: 1.6; }
+    .obrigado { text-align: center; font-size: 1.3rem; font-weight: 700; padding: 20px; }
+    footer { text-align: center; padding: 24px; color: #667; font-size: .9rem; }
+    @media (max-width: 560px) { form { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header><strong>Salvar<span>Tik</span></strong></header>
+
+  <main>
+    <section class="hero">
+      <h1>Baixe vídeos do TikTok</h1>
+      <p>Cole o link do vídeo abaixo e clique em Baixar.</p>
+      <form id="form" novalidate>
+        <input id="link" type="url" placeholder="Cole o link do TikTok aqui" aria-label="Link do TikTok">
+        <button type="button" id="colar">Colar</button>
+        <button type="submit" id="baixar">Baixar</button>
+      </form>
+      <div id="status" role="status"></div>
+      <div id="resultado" hidden>
+        <img id="capa" alt="Capa do vídeo">
+        <p id="titulo"></p>
+        <a class="download" id="salvar" style="display:inline-block;text-decoration:none">Salvar MP4</a>
+      </div>
+    </section>
+
+    <section class="passos">
+      <h2>Como usar</h2>
+      <ol>
+        <li>Abra o TikTok e copie o link do vídeo.</li>
+        <li>Cole o link no campo acima.</li>
+        <li>Clique em Baixar, aguarde e salve o MP4.</li>
+      </ol>
+    </section>
+
+    <section class="faq">
+      <h2>Perguntas frequentes</h2>
+      <details><summary>Como copio o link?</summary><p>No TikTok, toque em Compartilhar e depois em Copiar link.</p></details>
+      <details><summary>O SalvarTik é pago?</summary><p>Não, o SalvarTik é gratuito.</p></details>
+      <details><summary>Funciona no celular?</summary><p>Sim, a página se adapta a celulares e computadores.</p></details>
+      <details><summary>Posso baixar qualquer vídeo?</summary><p>Baixe apenas vídeos seus ou que o criador tenha autorizado.</p></details>
+    </section>
+
+    <p class="obrigado">Obrigado por usar o SalvarTik :D</p>
+  </main>
+
+  <footer>SalvarTik não é afiliado ao TikTok.</footer>
+
+ <script>
+  const $ = (id) => document.getElementById(id);
+
+  $("colar").addEventListener("click", async () => {
+    try {
+      $("link").value = await navigator.clipboard.readText();
+    } catch {
+      $("status").textContent = "Não consegui colar. Cole manualmente no campo.";
+    }
+  });
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const query = new URLSearchParams({ url: $("link").value.trim() });
+    $("resultado").hidden = true;
+    $("baixar").disabled = true;
+    $("status").textContent = "Estamos baixando seu vídeo, aguarde :)";
+
+    try {
+      const res = await fetch(`/api/info?${query}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro);
+
+      $("capa").src = data.cover;
+      $("titulo").textContent = data.title || "Vídeo do TikTok";
+      $("salvar").href = `/api/download?${query}`;
+      $("resultado").hidden = false;
+      $("status").textContent = "Seu vídeo está pronto!";
+    } catch (erro) {
+      $("status").textContent = `Não deu certo: ${erro.message}`;
+    } finally {
+      $("baixar").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
